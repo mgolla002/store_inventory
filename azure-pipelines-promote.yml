@@ -1,0 +1,31 @@
+trigger: none
+pr: none
+
+parameters:
+- name: sourceTag
+  displayName: Tag to promote (a Harness run number, example 12)
+  type: string
+- name: targetTag
+  displayName: Promote to
+  type: string
+  default: staging
+  values:
+  - staging
+  - prod
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: dockerhub-vars
+  - name: img
+    value: docker.io/mgolla002/store_inventory
+
+steps:
+- script: |
+    echo "$(DH_TOKEN)" | docker login -u $(DH_USER) --password-stdin
+    docker pull $(img):${{ parameters.sourceTag }}
+    docker tag $(img):${{ parameters.sourceTag }} $(img):${{ parameters.targetTag }}
+    docker push $(img):${{ parameters.targetTag }}
+    docker inspect --format='{{index .RepoDigests 0}}' $(img):${{ parameters.targetTag }}
+  displayName: Promote ${{ parameters.sourceTag }} to ${{ parameters.targetTag }}

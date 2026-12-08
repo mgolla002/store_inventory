@@ -1,0 +1,30 @@
+trigger: none
+pr: none
+
+parameters:
+- name: imageTag
+  displayName: Tag to run (a run number, staging or prod)
+  type: string
+  default: staging
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: dockerhub-vars
+  - name: img
+    value: docker.io/mgolla002/store_inventory
+
+steps:
+- script: |
+    echo "$(DH_TOKEN)" | docker login -u $(DH_USER) --password-stdin
+    docker pull $(img):${{ parameters.imageTag }}
+    docker run -d -p 8080:8000 --name inv $(img):${{ parameters.imageTag }}
+    curl -s --retry 10 --retry-delay 2 --retry-connrefused http://localhost:8080/version
+    echo
+    curl -s http://localhost:8080/low-stock
+    echo
+    curl -s http://localhost:8080/stock/A100
+    echo
+    docker logs inv
+  displayName: Run ${{ parameters.imageTag }} and print stock data
