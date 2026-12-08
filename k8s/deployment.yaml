@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store_inventory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: store_inventory
+  template:
+    metadata:
+      labels:
+        app: store_inventory
+    spec:
+      containers:
+        - name: store_inventory
+          image: <+artifact.image>
+          ports:
+            - containerPort: 8000
